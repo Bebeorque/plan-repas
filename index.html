@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planificateur de repas — IG bas (cliquable)</title>
+  <style>
+    :root{
+      --bg:#020617;
+      --card:rgba(15,23,42,.55);
+      --border:#1f2937;
+      --text:#e2e8f0;
+      --muted:#94a3b8;
+      --accent:#e2e8f0;
+      --accentText:#0b1220;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;background:var(--bg);color:var(--text)}
+    .wrap{max-width:1100px;margin:0 auto;padding:16px}
+    header{position:sticky;top:0;background:rgba(2,6,23,.75);backdrop-filter:blur(8px);border-bottom:1px solid rgba(31,41,55,.7);z-index:10}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    h1{margin:0;font-size:20px}
+    .sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+    .btns{display:flex;gap:8px}
+    button{cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text);padding:10px 12px;border-radius:14px;font-weight:600}
+    button.primary{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
+    button:hover{border-color:#334155}
+    .grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
+    @media(min-width:1024px){.grid{grid-template-columns:280px 360px 1fr}}
+    .card{border:1px solid rgba(31,41,55,.9);background:var(--card);border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+    .card .hd{padding:12px 12px 0}
+    .card .bd{padding:12px}
+    .title{font-weight:800}
+    .hint{color:var(--muted);font-size:13px}
+    .list{display:flex;flex-direction:column;gap:8px}
+    .item{padding:10px 10px;border-radius:14px;border:1px solid rgba(31,41,55,.9);background:rgba(2,6,23,.25)}
+    .item.active{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
+    .item .meta{font-size:12px;opacity:.8}
+    .item .name{font-weight:800;margin-top:2px}
+    .itemRow{display:flex;justify-content:space-between;gap:10px;align-items:center}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .stat{border:1px solid rgba(31,41,55,.9);background:rgba(2,6,23,.25);border-radius:14px;padding:10px}
+    .stat .k{font-size:12px;color:var(--muted)}
+    .stat .v{font-size:18px;font-weight:900;margin-top:2px}
+    .kv{list-style:none;padding:0;margin:10px 0 0}
+    .kv li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(15,23,42,.8);font-size:14px}
+    .kv li:last-child{border-bottom:none}
+    .kv .right{color:var(--muted);white-space:nowrap}
+    .ol{margin:10px 0 0;padding-left:18px}
+    .ol li{margin:6px 0;font-size:14px}
+    .ul{margin:10px 0 0;padding-left:18px}
+    .ul li{margin:6px 0;font-size:14px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="row">
+        <div>
+          <h1>Planificateur de repas — IG bas (cliquable)</h1>
+          <div class="sub">Clique un jour → un repas → recette (quantités, épices, étapes). Mode jour normal / jour salle.</div>
+        </div>
+        <div class="btns">
+          <button id="btnNormal" class="primary" type="button">Jour normal</button>
+          <button id="btnSport" type="button">Jour salle</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <section class="card">
+        <div class="hd"><div class="row"><div class="title">Semaine</div><div class="hint">Clique un jour</div></div></div>
+        <div class="bd"><div class="list" id="daysList"></div></div>
+      </section>
+
+      <section class="card">
+        <div class="hd"><div class="row"><div class="title" id="dayTitle">—</div><div class="hint">Clique un repas</div></div></div>
+        <div class="bd"><div class="list" id="mealsList"></div></div>
+      </section>
+
+      <section class="card">
+        <div class="bd" id="detail"><div class="hint">Sélectionne un repas.</div></div>
+      </section>
+    </div>
+  </main>
+
+<script>
+const RECIPES = {
+  poulet_riz_legumes: {
+    title: "Poulet rôti citron-épices + légumes rôtis + riz basmati",
+    time: 15,
+    macros: { normal:{kcal:760,p:70,g:60,l:28}, sport:{kcal:860,p:70,g:78,l:28} },
+    ingredients: [
+      {name:"Poulet (cuit)", qty:250, unit:"g"},
+      {name:"Riz basmati (sec)", qty:60, unit:"g", sportQty:80, sportUnit:"g"},
+      {name:"Légumes rôtis (mélange)", qty:500, unit:"g"},
+      {name:"Huile d'olive", qty:10, unit:"g"},
+      {name:"Citron", qty:0.5, unit:"pièce"}
+    ],
+    spices: [
+      {name:"Paprika", qty:"2 c. à café"},
+      {name:"Cumin", qty:"1 c. à café"},
+      {name:"Ail (poudre)", qty:"1 c. à café"},
+      {name:"Ras el hanout", qty:"1 c. à café"},
+    ],
+    steps: [
+      "Riz : rince. Cuisson 1 volume riz / 1,5 volume eau.",
+      "Légumes : coupe, mélange avec huile + sel/poivre + paprika/cumin.",
+      "Poulet : assaisonne + citron.",
+      "Four : 200°C. Légumes 25–30 min. Poulet 20–25 min (filet) ou 35–45 min (cuisse)."
+    ]
+  },
+  omelette_salade: {
+    title: "Omelette 4 œufs + salade croquante",
+    time: 10,
+    macros: { normal:{kcal:650,p:40,g:12,l:46}, sport:{kcal:750,p:40,g:28,l:46} },
+    ingredients: [
+      {name:"Œufs", qty:4, unit:"pièces"},
+      {name:"Salade + concombre + tomate", qty:350, unit:"g"},
+      {name:"Huile d'olive", qty:10, unit:"g"},
+      {name:"Pain complet (option sport)", qty:0, unit:"", sportQty:60, sportUnit:"g"}
+    ],
+    spices: [{name:"Paprika", qty:"1 c. à café"}],
+    steps: ["Bats les œufs + sel/poivre + paprika.", "Poêle 3–5 min.", "Option sport : +60 g pain complet."]
+  },
+  chili_dinde: {
+    title: "Chili halal (dinde) + haricots rouges",
+    time: 25,
+    macros: { normal:{kcal:820,p:70,g:70,l:28}, sport:{kcal:920,p:70,g:90,l:28} },
+    ingredients: [
+      {name:"Dinde hachée", qty:250, unit:"g"},
+      {name:"Haricots rouges (cuits)", qty:250, unit:"g"},
+      {name:"Tomates concassées", qty:250, unit:"g"},
+      {name:"Oignon", qty:0.5, unit:"pièce"},
+      {name:"Huile d'olive", qty:10, unit:"g"}
+    ],
+    spices: [{name:"Cumin", qty:"2 c. à café"},{name:"Paprika", qty:"2 c. à café"}],
+    steps: ["Huile + oignon 4–5 min.", "Ajoute dinde 5–7 min.", "Ajoute tomates + haricots + épices. Mijote 10 min."]
+  }
+};
+
+const PLAN = [
+  { day:"Lundi", meals:[{slot:"Repas 1", id:"poulet_riz_legumes"},{slot:"Repas 2", id:"omelette_salade"}]},
+  { day:"Mardi", meals:[{slot:"Repas 1", id:"chili_dinde"},{slot:"Repas 2", id:"poulet_riz_legumes"}]},
+  { day:"Mercredi", meals:[{slot:"Repas 1", id:"poulet_riz_legumes"},{slot:"Repas 2", id:"omelette_salade"}]},
+  { day:"Jeudi", meals:[{slot:"Repas 1", id:"chili_dinde"},{slot:"Repas 2", id:"poulet_riz_legumes"}]},
+  { day:"Vendredi", meals:[{slot:"Repas 1", id:"poulet_riz_legumes"},{slot:"Repas 2", id:"chili_dinde"}]},
+  { day:"Samedi", meals:[{slot:"Repas 1", id:"omelette_salade"},{slot:"Repas 2", id:"poulet_riz_legumes"}]},
+  { day:"Dimanche", meals:[{slot:"Repas 1", id:"poulet_riz_legumes"},{slot:"Repas 2", id:"omelette_salade"}]}
+];
+
+let mode="normal";
+let dayIndex=0;
+let selectedId=PLAN[0].meals[0].id;
+
+const daysList=document.getElementById("daysList");
+const mealsList=document.getElementById("mealsList");
+const detail=document.getElementById("detail");
+const dayTitle=document.getElementById("dayTitle");
+const btnNormal=document.getElementById("btnNormal");
+const btnSport=document.getElementById("btnSport");
+
+function itemQty(it){
+  const q=(mode==="sport" && it.sportQty!==undefined)?it.sportQty:it.qty;
+  const u=(mode==="sport" && it.sportUnit!==undefined)?it.sportUnit:it.unit;
+  return {q,u};
+}
+function renderDays(){
+  daysList.innerHTML=PLAN.map((d,i)=>`
+    <div class="item ${i===dayIndex?"active":""}" data-day="${i}">
+      <div class="itemRow"><div><div class="name">${d.day}</div><div class="meta">${d.meals.length} repas</div></div></div>
+    </div>`).join("");
+  daysList.querySelectorAll("[data-day]").forEach(el=>{
+    el.onclick=()=>{dayIndex=+el.dataset.day; selectedId=PLAN[dayIndex].meals[0].id; render();};
+  });
+}
+function renderMeals(){
+  const d=PLAN[dayIndex];
+  dayTitle.textContent=`${d.day} — repas`;
+  mealsList.innerHTML=d.meals.map(m=>{
+    const r=RECIPES[m.id];
+    return `
+      <div class="item ${m.id===selectedId?"active":""}" data-meal="${m.id}">
+        <div class="itemRow">
+          <div><div class="meta">${m.slot}</div><div class="name">${r.title}</div></div>
+          <div class="hint">${r.time} min</div>
+        </div>
+      </div>`;
+  }).join("");
+  mealsList.querySelectorAll("[data-meal]").forEach(el=>{
+    el.onclick=()=>{selectedId=el.dataset.meal; render();};
+  });
+}
+function renderDetail(){
+  const r=RECIPES[selectedId];
+  const m=r.macros[mode];
+  detail.innerHTML=`
+    <div class="title" style="font-size:18px">${r.title}</div>
+    <div class="two" style="margin-top:12px">
+      <div class="stat"><div class="k">Calories</div><div class="v">${m.kcal} kcal</div></div>
+      <div class="stat"><div class="k">Macros (g)</div><div class="v" style="font-size:14px">P ${m.p} • G ${m.g} • L ${m.l}</div></div>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="title" style="font-size:14px">Ingrédients</div>
+      <ul class="kv">
+        ${r.ingredients.map(it=>{
+          const {q,u}=itemQty(it);
+          const right=(typeof q==="number")?`${q} ${u}`:`${q}`;
+          return `<li><span>${it.name}</span><span class="right">${right}</span></li>`;
+        }).join("")}
+      </ul>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="title" style="font-size:14px">Épices</div>
+      <ul class="kv">${r.spices.map(s=>`<li><span>${s.name}</span><span class="right">${s.qty}</span></li>`).join("")}</ul>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="title" style="font-size:14px">Étapes</div>
+      <ol class="ol">${r.steps.map(st=>`<li>${st}</li>`).join("")}</ol>
+    </div>
+  `;
+}
+function setMode(next){
+  mode=next;
+  btnNormal.classList.toggle("primary", mode==="normal");
+  btnSport.classList.toggle("primary", mode==="sport");
+  render();
+}
+btnNormal.onclick=()=>setMode("normal");
+btnSport.onclick=()=>setMode("sport");
+
+function render(){ renderDays(); renderMeals(); renderDetail(); }
+render();
+</script>
+</body>
+</html>
